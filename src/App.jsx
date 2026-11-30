@@ -10,13 +10,11 @@ import {
   Users,
   QrCode,
   CheckCircle2,
-  Clock,
   AlertTriangle,
   Send,
   Lock,
   Unlock,
   Plus,
-  Trash2,
   Edit3,
   Save,
   X,
@@ -27,9 +25,6 @@ import {
   Check,
 } from "lucide-react";
 
-// ==========================================
-// 1. חיבור ישיר ל-Supabase
-// ==========================================
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
@@ -38,9 +33,6 @@ const supabase =
     ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
     : null;
 
-// ==========================================
-// 2. נתוני בסיס של ישיבת מעלות
-// ==========================================
 const APARTMENT_SPACES = [
   "חדר של 2",
   "חדר של 3",
@@ -175,15 +167,11 @@ const URGENCY_LABELS = {
   low: "נמוכה",
 };
 
-// ==========================================
-// 3. לוגו ישיבת מעלות + מחולל QR וקטורי
-// ==========================================
 function YeshivaLogo({ compact = false }) {
   return (
     <div className="flex items-center gap-3 select-none">
       <div className="w-12 h-12 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center justify-center p-1.5 shrink-0">
         <svg viewBox="0 0 120 120" className="w-full h-full" aria-label="לוגו ישיבת מעלות">
-          {/* קשת כחולה */}
           <path
             d="M28 84 C16 62, 26 24, 62 18 C90 14, 106 38, 98 66 C92 86, 68 98, 42 96 C26 95, 22 88, 34 85"
             fill="none"
@@ -191,7 +179,6 @@ function YeshivaLogo({ compact = false }) {
             strokeWidth="7"
             strokeLinecap="round"
           />
-          {/* ספרים בכחול, ירוק וזהב */}
           <rect x="34" y="34" width="12" height="44" rx="2" transform="rotate(-14 34 34)" fill="#1e3a8a" />
           <rect x="47" y="32" width="11" height="44" rx="2" transform="rotate(-14 47 32)" fill="#15803d" />
           <rect x="59" y="30" width="11" height="44" rx="2" transform="rotate(-14 59 30)" fill="#eab308" />
@@ -207,7 +194,6 @@ function YeshivaLogo({ compact = false }) {
   );
 }
 
-// יצירת מטריצת QR דטרמיניסטית חדה להדפסה ולסריקה
 function buildQrMatrix(text) {
   const size = 25;
   const grid = Array.from({ length: size }, () => Array(size).fill(false));
@@ -269,9 +255,6 @@ function QrCodeSvg({ value, size = 164 }) {
   );
 }
 
-// ==========================================
-// 4. רכיב ראשי של המערכת
-// ==========================================
 export default function App() {
   const [buildings, setBuildings] = useState([]);
   const [draftBuildings, setDraftBuildings] = useState([]);
@@ -280,26 +263,22 @@ export default function App() {
 
   const [loadingDb, setLoadingDb] = useState(true);
   const [dbError, setDbError] = useState("");
-  const [actionBanner, setActionBanner] = useState(null); // { type: 'success' | 'error', text: string }
+  const [actionBanner, setActionBanner] = useState(null);
 
-  // מצב ניווט: 'student' | 'staff_login' | 'staff_portal'
   const [view, setView] = useState("student");
-  const [studentTab, setStudentTab] = useState("report"); // 'report' | 'my_tickets'
-  const [staffTab, setStaffTab] = useState("tickets"); // 'tickets' | 'buildings' | 'users' | 'qr'
+  const [studentTab, setStudentTab] = useState("report");
+  const [staffTab, setStaffTab] = useState("tickets");
 
-  // משתמש מחובר לצוות/ניהול
   const [currentUser, setCurrentUser] = useState(null);
   const [pinInput, setPinInput] = useState("");
   const [pinError, setPinError] = useState("");
 
-  // פרמטרים מ-QR (אם נסרק)
   const [qrContext, setQrContext] = useState(null);
 
-  // טופס דיווח תלמיד
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedSubIssue, setSelectedSubIssue] = useState("");
   const [selectedBuildingId, setSelectedBuildingId] = useState("");
-  const [selectedApartmentId, setSelectedApartmentId] = useState(""); // 'stairwell' | 'apt-...'
+  const [selectedApartmentId, setSelectedApartmentId] = useState("");
   const [selectedSpace, setSelectedSpace] = useState("");
   const [description, setDescription] = useState("");
   const [urgency, setUrgency] = useState("medium");
@@ -307,23 +286,19 @@ export default function App() {
   const [reporterPhone, setReporterPhone] = useState("");
   const [submittingTicket, setSubmittingTicket] = useState(false);
 
-  // מעקב פניות תלמיד
   const [myPhoneFilter, setMyPhoneFilter] = useState("");
 
-  // לוח צוות תחזוקה
   const [statusFilter, setStatusFilter] = useState("all");
   const [buildingFilter, setBuildingFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [replyDrafts, setReplyDrafts] = useState({});
   const [savingTicketId, setSavingTicketId] = useState(null);
 
-  // ניהול מבנים ודירות (Draft + Save)
   const [newEntranceName, setNewEntranceName] = useState("");
   const [newMainSpaceName, setNewMainSpaceName] = useState("");
   const [newAptSpaceText, setNewAptSpaceText] = useState({});
   const [savingBuildings, setSavingBuildings] = useState(false);
 
-  // ניהול משתמשים (עריכה במקום + הגנה על שינוי קוד PIN)
   const [newUserForm, setNewUserForm] = useState({
     name: "",
     role: "staff",
@@ -343,7 +318,6 @@ export default function App() {
   });
   const [savingUser, setSavingUser] = useState(false);
 
-  // מחולל QR
   const [qrBuildingId, setQrBuildingId] = useState("entrance-1");
   const [qrTarget, setQrTarget] = useState("apt-1-1");
 
@@ -351,7 +325,6 @@ export default function App() {
     setActionBanner({ type, text });
   }
 
-  // טעינה ראשונית מ-Supabase + קריאת פרמטרי QR מהכתובת
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const bParam = params.get("building");
@@ -399,7 +372,6 @@ export default function App() {
         ...row.data,
       }));
 
-      // אתחול אוטומטי רק אם הטבלאות ריקות לגמרי
       if (loadedBuildings.length === 0) {
         const defaults = createDefaultBuildings();
         const { error: seedBError } = await supabase
@@ -417,7 +389,6 @@ export default function App() {
         loadedUsers = DEFAULT_USERS;
       }
 
-      // סדר עקבי: בניין ראשי ואז כניסות 1-6
       loadedBuildings.sort((a, b) => {
         if (a.id === "main-building") return -1;
         if (b.id === "main-building") return 1;
@@ -528,9 +499,6 @@ export default function App() {
     [selectedCategory]
   );
 
-  // ==========================================
-  // 5. שליחת תקלה חדשה -> ישירות ל-Supabase
-  // ==========================================
   async function handleSubmitTicket(e) {
     e.preventDefault();
     setActionBanner(null);
@@ -607,9 +575,6 @@ export default function App() {
     }
   }
 
-  // ==========================================
-  // 6. כניסה לצוות / מנהל + פעולות על קריאות
-  // ==========================================
   function handlePinLogin(e) {
     e.preventDefault();
     setPinError("");
@@ -721,9 +686,6 @@ export default function App() {
     }
   }
 
-  // ==========================================
-  // 7. ניהול מבנים ודירות (Draft + שמירה מפורשת ל-Supabase)
-  // ==========================================
   const hasUnsavedBuildings = useMemo(
     () => JSON.stringify(buildings) !== JSON.stringify(draftBuildings),
     [buildings, draftBuildings]
@@ -839,9 +801,6 @@ export default function App() {
     showNotice("success", "השינויים שלא נשמרו בוטלו.");
   }
 
-  // ==========================================
-  // 8. ניהול משתמשים (עריכה במקום + הגנה על קוד PIN)
-  // ==========================================
   async function handleCreateUser(e) {
     e.preventDefault();
     if (!supabase) {
@@ -947,9 +906,6 @@ export default function App() {
     }
   }
 
-  // ==========================================
-  // 9. סינון, ייצוא CSV והדפסת דוח צוות
-  // ==========================================
   const filteredTickets = useMemo(() => {
     return tickets.filter((t) => {
       if (statusFilter !== "all" && t.status !== statusFilter) return false;
@@ -1008,7 +964,6 @@ export default function App() {
     URL.revokeObjectURL(url);
   }
 
-  // בניית קישור QR ברמת הדירה / בניין ראשי
   const qrBuildingObj = useMemo(
     () => buildings.find((b) => b.id === qrBuildingId) || buildings[0] || null,
     [buildings, qrBuildingId]
@@ -1041,12 +996,8 @@ export default function App() {
 
   const isAdmin = currentUser?.role === "admin";
 
-  // ==========================================
-  // 10. תצוגה (UI)
-  // ==========================================
   return (
     <div dir="rtl" className="min-h-screen bg-slate-50 text-slate-900">
-      {/* כותרת עליונה */}
       <header className="bg-white border-b border-slate-200 sticky top-0 z-20 no-print">
         <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <YeshivaLogo />
@@ -1090,7 +1041,6 @@ export default function App() {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-6 space-y-5">
-        {/* הודעת שגיאת DB או סטטוס פעולה */}
         {dbError && (
           <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-sm font-medium flex items-start gap-2.5 no-print">
             <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-rose-600" />
@@ -1131,7 +1081,6 @@ export default function App() {
             <span>טוען נתונים מ-Supabase...</span>
           </div>
         ) : view === "staff_login" ? (
-          /* ================= מסך כניסת צוות / מנהל ================= */
           <div className="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
             <div className="flex items-center gap-2 text-blue-950 font-bold text-lg">
               <ShieldCheck className="w-5 h-5 text-blue-900" />
@@ -1163,9 +1112,7 @@ export default function App() {
             </form>
           </div>
         ) : view === "staff_portal" && currentUser ? (
-          /* ================= פורטל צוות / מנהל ================= */
           <div className="space-y-4">
-            {/* לשוניות פורטל */}
             <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-2 rounded-2xl border border-slate-200 no-print">
               <div className="flex flex-wrap gap-1.5">
                 <button
@@ -1237,7 +1184,6 @@ export default function App() {
               </button>
             </div>
 
-            {/* לשונית 1: קריאות תחזוקה (זמינה לצוות ולמנהל) */}
             {staffTab === "tickets" && (
               <div className="space-y-4">
                 <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 no-print">
@@ -1300,7 +1246,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* רשימת קריאות */}
                 {filteredTickets.length === 0 ? (
                   <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500">
                     אין קריאות התואמות לסינון הנוכחי.
@@ -1350,7 +1295,6 @@ export default function App() {
                               </div>
                             </div>
 
-                            {/* כפתורי סטטוס וסגירת פנייה מופרדים */}
                             <div className="flex flex-wrap items-center gap-1.5 no-print">
                               {ticket.status !== "in_progress" && ticket.status !== "resolved" && (
                                 <button
@@ -1388,7 +1332,6 @@ export default function App() {
                             {ticket.description}
                           </p>
 
-                          {/* היסטוריית תגובות ושליחת תגובה (אייקון נפרד מסגירת פנייה) */}
                           <div className="space-y-2 pt-1">
                             {(ticket.replies || []).length > 0 && (
                               <div className="space-y-1.5">
@@ -1440,7 +1383,6 @@ export default function App() {
               </div>
             )}
 
-            {/* לשונית 2: ניהול מתחמים ודירות (מנהל ראשי בלבד + שמירה מפורשת) */}
             {staffTab === "buildings" && isAdmin && (
               <div className="space-y-4">
                 {hasUnsavedBuildings && (
@@ -1481,7 +1423,6 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* בניין ראשי */}
                 {draftBuildings
                   .filter((b) => b.type === "main_building")
                   .map((mainB) => (
@@ -1540,7 +1481,6 @@ export default function App() {
                     </div>
                   ))}
 
-                {/* הוספת כניסת פנימייה */}
                 <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap gap-2 items-center">
                   <input
                     type="text"
@@ -1559,7 +1499,6 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* כניסות פנימייה */}
                 <div className="space-y-3">
                   {draftBuildings
                     .filter((b) => b.type === "dorm_entrance")
@@ -1635,7 +1574,6 @@ export default function App() {
               </div>
             )}
 
-            {/* לשונית 3: משתמשים וקודים (מנהל ראשי בלבד + עריכה במקום + הגנה על PIN) */}
             {staffTab === "users" && isAdmin && (
               <div className="space-y-4">
                 <form
@@ -1730,7 +1668,6 @@ export default function App() {
                           )}
                         </div>
 
-                        {/* טופס עריכה מיד מתחת למשתמש שנלחץ */}
                         {isEditingThis && (
                           <div className="pt-3 border-t border-slate-200 space-y-3 bg-slate-50/70 p-3 rounded-xl">
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1850,7 +1787,7 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => setEditingUserId(null)}
-                                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300"
+                                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300"
                               >
                                 ביטול
                               </button>
@@ -1864,7 +1801,6 @@ export default function App() {
               </div>
             )}
 
-            {/* לשונית 4: מחולל QR מעוצב להדפסה (מנהל ראשי בלבד) */}
             {staffTab === "qr" && isAdmin && (
               <div className="space-y-4">
                 <div className="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-end gap-3 no-print">
@@ -1922,7 +1858,6 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* כרטיס שלט QR מעוצב */}
                 <div className="max-w-sm mx-auto bg-white rounded-3xl border-2 border-blue-950 p-6 text-center space-y-4 shadow-sm">
                   <div className="flex justify-center">
                     <YeshivaLogo compact />
@@ -1943,9 +1878,7 @@ export default function App() {
             )}
           </div>
         ) : (
-          /* ================= ממשק תלמיד ================= */
           <div className="max-w-xl mx-auto space-y-4">
-            {/* באנר QR אם נסרק */}
             {qrContext && (
               <div className="bg-blue-50 border border-blue-200 rounded-2xl px-4 py-3 text-xs font-semibold text-blue-950 flex items-center gap-2">
                 <QrCode className="w-4 h-4 text-blue-900 shrink-0" />
@@ -1953,7 +1886,6 @@ export default function App() {
               </div>
             )}
 
-            {/* לשוניות דיווח / הפניות שלי */}
             <div className="grid grid-cols-2 gap-2 bg-white p-1.5 rounded-2xl border border-slate-200">
               <button
                 type="button"
@@ -1984,7 +1916,6 @@ export default function App() {
                 onSubmit={handleSubmitTicket}
                 className="bg-white rounded-2xl border border-slate-200 p-5 space-y-5 shadow-xs"
               >
-                {/* שלב 1: בחירת תחום תקלה */}
                 <div className="space-y-2">
                   <label className="block text-sm font-bold text-slate-900">1. איזו תקלה יש?</label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -2032,7 +1963,6 @@ export default function App() {
                   )}
                 </div>
 
-                {/* שלב 2: בחירת מתחם / כניסה / דירה / חלל */}
                 <div className="space-y-3 pt-2 border-t border-slate-100">
                   <label className="block text-sm font-bold text-slate-900">2. איפה התקלה?</label>
 
@@ -2114,7 +2044,6 @@ export default function App() {
                   )}
                 </div>
 
-                {/* שלב 3: תיאור ודחיפות */}
                 <div className="space-y-3 pt-2 border-t border-slate-100">
                   <div>
                     <label className="block text-sm font-bold text-slate-900 mb-1">3. תיאור קצר</label>
@@ -2152,7 +2081,6 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* שלב 4: פרטי מדווח */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 mb-1">שם מלא *</label>
@@ -2185,7 +2113,6 @@ export default function App() {
                 </button>
               </form>
             ) : (
-              /* לשונית הפניות שלי */
               <div className="space-y-3">
                 <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
                   <label className="block text-xs font-bold text-slate-700">
