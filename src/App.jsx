@@ -81,12 +81,15 @@ function createDefaultBuildings() {
     type: "dorm_entrance",
     active: true,
     hasStairwell: true,
-    apartments: [1, 2, 3, 4, 5, 6].map((aptNum) => ({
-      id: `apt-${idx + 1}-${aptNum}`,
-      name: `דירה ${aptNum}`,
-      active: true,
-      spaces: [...APARTMENT_SPACES],
-    })),
+    apartments: [1, 2, 3, 4, 5, 6].map((slotNum) => {
+      const globalAptNum = idx * 6 + slotNum;
+      return {
+        id: `apt-${globalAptNum}`,
+        name: `דירה ${globalAptNum}`,
+        active: true,
+        spaces: [...APARTMENT_SPACES],
+      };
+    }),
   }));
 
   return [
@@ -325,7 +328,7 @@ export default function App() {
   const [savingUser, setSavingUser] = useState(false);
 
   const [qrBuildingId, setQrBuildingId] = useState("entrance-1");
-  const [qrTarget, setQrTarget] = useState("apt-1-1");
+  const [qrTarget, setQrTarget] = useState("apt-1");
 
   function showNotice(type, text) {
     setActionBanner({ type, text });
@@ -510,11 +513,11 @@ export default function App() {
     setActionBanner(null);
 
     if (!supabase) {
-      showNotice("error", "המערכת אינה מחוברת ל-Supabase. לא ניתן לשמור דיווח.");
+      showNotice("error", "המערכת אינה זמינה כרגע לשליחת דיווח. נסה שוב בעוד רגע.");
       return;
     }
-    if (!selectedCategory || !currentBuilding || !selectedSpace || !description.trim() || !reporterName.trim()) {
-      showNotice("error", "נא למלא תחום תקלה, מיקום/חלל, תיאור ושם מדווח.");
+    if (!selectedCategory || !currentBuilding || !selectedSpace || !description.trim() || !reporterName.trim() || !reporterPhone.trim()) {
+      showNotice("error", "נא למלא תחום תקלה, מיקום/חלל, תיאור, שם מדווח וטלפון למעקב.");
       return;
     }
 
@@ -565,16 +568,20 @@ export default function App() {
       };
 
       setTickets((prev) => [createdTicket, ...prev]);
+      setSubmittedTicketIds((prev) => [ticketId, ...prev]);
       setDescription("");
       setSelectedSubIssue("");
       if (reporterPhone.trim()) {
         setMyPhoneFilter(reporterPhone.trim());
       }
-      showNotice("success", `הדיווח נשמר בהצלחה במערכת עבור ${locationSummary}.`);
+      if (reporterName.trim()) {
+        setMyNameFilter(reporterName.trim());
+      }
+      showNotice("success", `הדיווח נשלח לצוות התחזוקה עבור ${locationSummary}.`);
     } catch (err) {
       showNotice(
         "error",
-        `שגיאה בשמירת הדיווח ב-Supabase (${err.message || "בעיית רשת"}). הדיווח לא נשלח — נסה שוב.`
+        `שגיאה בשליחת הדיווח לצוות התחזוקה (${err.message || "בעיית רשת"}). הדיווח לא נשלח — נסה שוב.`
       );
     } finally {
       setSubmittingTicket(false);
@@ -707,12 +714,18 @@ export default function App() {
       type: "dorm_entrance",
       active: true,
       hasStairwell: true,
-      apartments: [1, 2, 3, 4, 5, 6].map((n) => ({
-        id: `apt-${Date.now()}-${n}`,
-        name: `דירה ${n}`,
-        active: true,
-        spaces: [...APARTMENT_SPACES],
-      })),
+      apartments: (() => {
+        const existingDormCount = draftBuildings.filter((b) => b.type === "dorm_entrance").length;
+        return [1, 2, 3, 4, 5, 6].map((n) => {
+          const aptNum = existingDormCount * 6 + n;
+          return {
+            id: `apt-${aptNum}`,
+            name: `דירה ${aptNum}`,
+            active: true,
+            spaces: [...APARTMENT_SPACES],
+          };
+        });
+      })(),
     };
     setDraftBuildings((prev) => [...prev, newEnt]);
     setNewEntranceName("");
@@ -881,13 +894,17 @@ export default function App() {
       nextPin = editUserForm.newPin.trim();
     }
 
+    const isSelfAdmin = originalUser.id === "admin-1" || currentUser?.id === originalUser.id;
+    const safeRole = isSelfAdmin && originalUser.role === "admin" ? "admin" : editUserForm.role;
+    const safeActive = isSelfAdmin && originalUser.role === "admin" ? true : editUserForm.active;
+
     setSavingUser(true);
     try {
       const updatedUserData = {
         name: editUserForm.name.trim(),
-        role: editUserForm.role,
+        role: safeRole,
         specialty: editUserForm.specialty.trim(),
-        active: editUserForm.active,
+        active: safeActive,
         pin: nextPin,
       };
 
@@ -976,14 +993,19 @@ export default function App() {
   );
 
   const qrUrl = useMemo(() => {
-    const base = `${window.location.origin}${window.location.pathname}`;
+    const origin = window.location.origin && window.location.origin !== "null"
+      ? window.location.origin
+      : "https://yeshiva-maalot.vercel.app";
+    const pathname = window.location.pathname || "/";
+    const base = `${origin}${pathname}`;
     if (!qrBuildingObj) return base;
     if (qrBuildingObj.type === "main_building") {
       return `${base}?building=${encodeURIComponent(qrBuildingObj.id)}`;
     }
-    return `${base}?building=${encodeURIComponent(qrBuildingObj.id)}&apt=${encodeURIComponent(
-      qrTarget || "apt-1-1"
-    )}`;
+    const aptObj = qrBuildingObj.apartments?.find((a) => a.id === qrTarget);
+    const aptParam = qrTarget || qrBuildingObj.apartments?.[0]?.id || "apt-1";
+    const spaceParam = aptObj?.spaces?.[0] ? `&space=${encodeURIComponent(aptObj.spaces[0])}` : "";
+    return `${base}?building=${encodeURIComponent(qrBuildingObj.id)}&apt=${encodeURIComponent(aptParam)}${spaceParam}`;
   }, [qrBuildingObj, qrTarget]);
 
   const qrLabelTitle = useMemo(() => {
@@ -994,11 +1016,24 @@ export default function App() {
     return `${qrBuildingObj.name} — ${apt?.name || "דירה 1"}`;
   }, [qrBuildingObj, qrTarget]);
 
+  const [submittedTicketIds, setSubmittedTicketIds] = useState([]);
+  const [myNameFilter, setMyNameFilter] = useState("");
+
   const myTickets = useMemo(() => {
-    const clean = myPhoneFilter.trim();
-    if (!clean) return tickets.slice(0, 15);
-    return tickets.filter((t) => (t.reporterPhone || "").includes(clean));
-  }, [tickets, myPhoneFilter]);
+    const cleanPhone = myPhoneFilter.trim();
+    const cleanName = myNameFilter.trim().toLowerCase();
+
+    return tickets.filter((t) => {
+      const isMineBySession = submittedTicketIds.includes(t.id);
+      const matchesPhone = cleanPhone ? (t.reporterPhone || "").replace(/[^0-9]/g, "").includes(cleanPhone.replace(/[^0-9]/g, "")) : false;
+      const matchesName = cleanName ? (t.reporterName || "").toLowerCase().includes(cleanName) : false;
+
+      if (cleanPhone && cleanName) return matchesPhone && matchesName;
+      if (cleanPhone) return matchesPhone || isMineBySession;
+      if (cleanName) return matchesName;
+      return isMineBySession;
+    });
+  }, [tickets, myPhoneFilter, myNameFilter, submittedTicketIds]);
 
   const isAdmin = currentUser?.role === "admin";
 
@@ -1658,7 +1693,7 @@ export default function App() {
                               )}
                             </div>
                             <div className="text-xs text-slate-500 mt-0.5">
-                              {u.specialty || "תחזוקה"} • קוד PIN מוגן (****)
+                              {u.specialty || "תחזוקה"} • קוד כניסה (סיסמה): <span className="font-mono font-bold text-slate-800">{u.pin}</span>
                             </div>
                           </div>
 
@@ -1692,11 +1727,12 @@ export default function App() {
                               <div>
                                 <label className="block text-xs font-semibold text-slate-600 mb-1">הרשאה</label>
                                 <select
+                                  disabled={u.id === "admin-1" || currentUser?.id === u.id}
                                   value={editUserForm.role}
                                   onChange={(e) =>
                                     setEditUserForm((p) => ({ ...p, role: e.target.value }))
                                   }
-                                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+                                  className="w-full px-3 py-2 rounded-lg border border-slate-300 disabled:bg-slate-100 text-sm bg-white"
                                 >
                                   <option value="staff">צוות תחזוקה</option>
                                   <option value="admin">מנהל מערכת ראשי</option>
@@ -1722,6 +1758,7 @@ export default function App() {
                               <label className="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                                 <input
                                   type="checkbox"
+                                  disabled={u.id === "admin-1" || currentUser?.id === u.id}
                                   checked={editUserForm.active}
                                   onChange={(e) =>
                                     setEditUserForm((p) => ({ ...p, active: e.target.checked }))
@@ -1913,7 +1950,7 @@ export default function App() {
                     : "text-slate-700 hover:bg-slate-100"
                 }`}
               >
-                הפניות שלי ({tickets.length})
+                הפניות שלי ({myTickets.length})
               </button>
             </div>
 
@@ -2099,7 +2136,7 @@ export default function App() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">טלפון למעקב</label>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">טלפון למעקב *</label>
                     <input
                       type="tel"
                       value={reporterPhone}
@@ -2115,27 +2152,36 @@ export default function App() {
                   disabled={submittingTicket || !supabase}
                   className="w-full py-3 rounded-xl bg-blue-900 hover:bg-blue-800 disabled:bg-slate-300 text-white font-bold text-sm transition"
                 >
-                  {submittingTicket ? "שולח ל-Supabase..." : "שלח דיווח"}
+                  {submittingTicket ? "שולח לצוות התחזוקה..." : "שלח דיווח"}
                 </button>
               </form>
             ) : (
               <div className="space-y-3">
-                <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
-                  <label className="block text-xs font-bold text-slate-700">
-                    סינון לפי מספר טלפון (או הצגת פניות אחרונות)
-                  </label>
-                  <input
-                    type="tel"
-                    value={myPhoneFilter}
-                    onChange={(e) => setMyPhoneFilter(e.target.value)}
-                    placeholder="הזן מספר טלפון..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                  />
+                <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
+                  <div className="text-xs font-bold text-slate-700">
+                    הפניות שלי — הזן מספר טלפון או שם מלא כדי לאתר פניות קודמות
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="tel"
+                      value={myPhoneFilter}
+                      onChange={(e) => setMyPhoneFilter(e.target.value)}
+                      placeholder="מספר טלפון..."
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                    <input
+                      type="text"
+                      value={myNameFilter}
+                      onChange={(e) => setMyNameFilter(e.target.value)}
+                      placeholder="שם מלא..."
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                  </div>
                 </div>
 
                 {myTickets.length === 0 ? (
                   <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center text-sm text-slate-500">
-                    לא נמצאו פניות להצגה.
+                    אין פניות משויכות למשתמש זה כרגע. אם שלחת פנייה בעבר, הזן טלפון או שם למעלה.
                   </div>
                 ) : (
                   myTickets.map((t) => (
