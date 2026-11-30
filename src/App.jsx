@@ -25,8 +25,14 @@ import {
   Check,
 } from "lucide-react";
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const rawUrl = (import.meta.env.VITE_SUPABASE_URL || "").trim();
+const SUPABASE_URL = rawUrl.startsWith("http")
+  ? rawUrl
+  : "https://azlszscmamftsrcsehht.supabase.co";
+
+const rawKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || "").trim();
+const SUPABASE_ANON_KEY =
+  rawKey || "sb_publishable_FPKwHfwt75TacL1VZWT0jA_px9xqA_q";
 
 const supabase =
   SUPABASE_URL && SUPABASE_ANON_KEY
@@ -2180,3 +2186,4 @@ export default function App() {
     </div>
   );
 }
+
